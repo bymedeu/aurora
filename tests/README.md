@@ -26,6 +26,7 @@ python3 -B tests/run.py tensor -p test_construction.py
 python3 -B tests/run.py tensor -p test_addition.py
 python3 -B tests/run.py tensor -p test_broadcast_addition.py
 python3 -B tests/run.py tensor -p test_subtraction.py
+python3 -B tests/run.py tensor -p test_broadcast_subtraction.py
 python3 -B tests/run.py tensor -p test_multiplication.py
 python3 -B tests/run.py tensor -p test_division.py
 python3 -B tests/run.py tensor -p test_power.py
@@ -97,10 +98,12 @@ when the same tensor appears on both sides. Four division checks cover equal-sha
 forward values, zero denominators, gradient accumulation, and both operand
 gradients against finite differences. Four power checks cover shape preservation,
 constant ones for exponent zero, composed gradients, and invalid exponents. The
-shape check covers rejection of unequal operands for subtraction, multiplication,
-and division. Four broadcast addition checks cover both operand orders,
+shape check covers rejection of unequal operands for multiplication and division. Four broadcast addition checks cover both operand orders,
 reductions of extra leading and expanded size-one axes, scalar accumulation,
-and incompatible shapes. The full suite passes 120 tests, including 59 tensor checks.
+and incompatible shapes. Four broadcast subtraction checks cover signed gradients
+in both operand orders, leading and size-one axes, existing-gradient accumulation,
+scalar tensors, and incompatible shapes. The full suite passes 124 tests, including
+63 tensor checks.
 
 This M4 checkpoint does not cover every copied arithmetic method or the whole
 milestone. Broadcasting for other arithmetic, axis-specific reductions, empty-input means,

@@ -1,9 +1,9 @@
 Milestone: M4 — NumPy Tensors and Autograd
 
-Status: IN PROGRESS — construction, broadcast addition, equal-shape subtraction,
+Status: IN PROGRESS — construction, broadcast addition and subtraction, equal-shape
 multiplication, and division, integer powers, full-array sum, non-empty
 full-array mean, and gradient clearing verified.
-Updated: 2026-11-27.
+Updated: 2026-11-29.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
 confirmed on 2026-11-04. No additional M3 entry review blocks M4.
@@ -30,14 +30,16 @@ Verified implementation evidence:
   incoming_gradient / total_element_count into each input gradient entry. Seven
   tests cover input ranks and preservation, nonunit gradients, earlier operations,
   repeated operands, and composed gradients against finite differences.
-- Equal-shape subtraction preserves operand order and accumulates opposite
-  gradients through a weighted loss. Repeated operand contributions cancel.
+- Subtraction supports broadcast operands, preserves operand order, and reduces
+  signed gradients to the original shapes. Four broadcast tests cover both operand
+  orders, leading and size-one axes, accumulation, scalar tensors, and invalid shapes.
+  Repeated equal-shape operand contributions cancel.
 - Equal-shape division rejects any zero denominator element. Both operand
   gradients accumulate through a weighted loss and agree with finite differences.
 - Addition supports NumPy-compatible broadcasting and reduces contributions to
   each parent's original shape. Four tests cover matrix/vector operand order,
   size-one and leading axes, scalar accumulation, and incompatible shapes.
-- Subtraction, multiplication, and division reject unequal operand shapes.
+- Multiplication and division reject unequal operand shapes.
   Integer powers preserve input shape and compose equal-shape products. Zero
   exponent produces a constant tensor of ones.
 - Graph clearing delegates to each node's clear_gradient method, preserving
@@ -49,10 +51,10 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 120 tests pass: the existing 61 scalar/model checks and 59 tensor checks.
+- All 124 tests pass: the existing 61 scalar/model checks and 63 tensor checks.
 
 Known boundaries:
-- Subtraction, multiplication, and division still require equal shapes.
+- Multiplication and division still require equal shapes.
   The reduction helper assumes valid broadcast inputs and original parent shapes.
 - Selected-axis reductions, reshape/transpose, matrix multiplication, an array
   activation, and tensor-based network training are not delivered yet. Mean is
@@ -66,9 +68,9 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Extend subtraction to compatible broadcast shapes. Preserve the positive
-  contribution to the left parent and negative contribution to the right parent,
-  reducing both to their original shapes before accumulation.
+- Extend multiplication and division to compatible broadcast shapes. Calculate
+  each local derivative contribution at the output shape, then reduce it to the
+  original operand shape. Retain division's zero-denominator check.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.

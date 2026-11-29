@@ -41,12 +41,16 @@ def op_addition(node):
 
 
 def op_substraction(node):
-    """Accumulate signed incoming gradients into the two subtraction parents."""
+    """Reduce signed incoming gradients to the subtraction parents' shapes.
+
+    The left parent receives the positive contribution and the right parent the
+    negative contribution. Reused entries receive summed contributions.
+    """
     assert len(node.parents) == 2
     par0 = node.parents[0]
     par1 = node.parents[1]
-    par0.gradient += node.gradient
-    par1.gradient += -node.gradient
+    par0.gradient += _reduce_to_shape(node.gradient, par0.value.shape)
+    par1.gradient += _reduce_to_shape(-node.gradient, par1.value.shape)
 
 
 def op_division(node):
@@ -167,11 +171,11 @@ class Tensor:
         return Tensor(self.value + other.value, (self, other), op_addition)
 
     def __sub__(self, other):
-        """Subtract elementwise, raising ValueError if the operand shapes differ."""
-        if self.value.shape != other.value.shape:
-            raise ValueError(
-                f"Self.value.shape = {self.value.shape} when other.value.shape = {other.value.shape}"
-            )
+        """Subtract elementwise using NumPy-compatible broadcasting.
+
+        NumPy raises ValueError for incompatible shapes. Backward reduces signed
+        contributions to each parent's original shape before accumulation.
+        """
         return Tensor(self.value - other.value, (self, other), op_substraction)
 
     def __mul__(self, other):
