@@ -1,7 +1,7 @@
 Milestone: M4 — NumPy Tensors and Autograd
 
 Status: IN PROGRESS — construction, broadcast arithmetic, integer powers,
-full-array sum, non-empty full-array mean, and gradient clearing verified.
+full-array sum, non-empty full-array mean, reshape, and gradient clearing verified.
 Updated: 2026-11-30.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
@@ -44,6 +44,10 @@ Verified implementation evidence:
 - Binary arithmetic rejects incompatible broadcast shapes. Integer powers
   preserve input shape and compose connected products. Zero exponent produces
   a constant tensor of ones.
+- Reshape preserves element order, records its parent, and restores each incoming
+  gradient to the parent's original shape before accumulation. Five tests cover
+  forward ranks and storage, existing gradients, repeated operands, result-gradient
+  preservation, and incompatible element counts.
 - Graph clearing delegates to each node's clear_gradient method, preserving
   valid gradient shapes, values and graph metadata. Unrelated nodes are untouched;
   repeated clearing and backward reproduce nonuniform array gradients.
@@ -53,11 +57,11 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 131 tests pass: the existing 61 scalar/model checks and 70 tensor checks.
+- All 136 tests pass: the existing 61 scalar/model checks and 75 tensor checks.
 
 Known boundaries:
 - The reduction helper assumes valid broadcast inputs and original parent shapes.
-- Selected-axis reductions, reshape/transpose, matrix multiplication, an array
+- Selected-axis reductions, transpose, matrix multiplication, an array
   activation, and tensor-based network training are not delivered yet. Mean is
   verified for non-empty inputs; its empty-input policy remains outside the contract.
 - Supplied and assigned gradient shapes are not validated. Mutation and invalid
@@ -69,13 +73,13 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Add Tensor.reshape(new_shape) with a connected result and a backward callback
-  that restores the incoming gradient to the parent's original shape before
-  accumulation. Preserve element order and let NumPy validate the target shape.
+- Add Tensor.transpose() using NumPy's default axis reversal. Record one parent
+  and restore gradient axis order in backward before accumulation. For a matrix,
+  rows become columns and applying transpose twice restores the original layout.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Add reshape/transpose rules.
+- Add the transpose rule.
 - Add matrix multiplication and one array activation, sufficient for a small network.
 - Enforce gradient-shape invariants and document the supported mutation/seeding
   behavior without building a general-purpose validation framework.

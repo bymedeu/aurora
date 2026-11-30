@@ -105,6 +105,18 @@ def op_mean(node):
     par.gradient += node.gradient / np.size(node.parents[0].value)
 
 
+def op_reshape(node):
+    """Restore incoming gradient layout before accumulating into the reshape parent.
+
+    Gradient entries retain their values and order. The reshaped contribution
+    matches the parent's value shape; the result node's gradient is preserved.
+    """
+    assert len(node.parents) == 1
+    par = node.parents[0]
+    contribution = node.gradient.reshape(par.value.shape)
+    par.gradient += contribution  # + node.gradient
+
+
 def op_none(node):
     """Leave gradients unchanged for a tensor leaf without an operation."""
     return
@@ -270,4 +282,26 @@ class Tensor:
         """
         return Tensor(
             self.sum().value / np.size(self.value), parents=(self,), operation=op_mean
+        )
+
+    def reshape(self, new_shape):
+        """Return a connected tensor with the same entries grouped into a new shape.
+
+        Parameters:
+
+        - `new_shape`: Target shape accepted by NumPy's default reshape operation.
+
+        Returns:
+
+        - A Tensor with independently owned storage and this tensor as its parent.
+
+        Raises:
+
+        - `ValueError`: NumPy cannot form the requested shape from these entries.
+
+        Backward restores the incoming gradient to the original parent shape
+        before accumulation. Forward preserves input values and existing gradients.
+        """
+        return Tensor(
+            self._value.reshape(new_shape), parents=(self,), operation=op_reshape
         )
