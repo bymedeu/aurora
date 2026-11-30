@@ -34,10 +34,11 @@ def op_addition(node):
     Contributions from reused entries are summed before accumulation.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += _reduce_to_shape(node.gradient, par0.value.shape)
-    par1.gradient += _reduce_to_shape(node.gradient, par1.value.shape)
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += _reduce_to_shape(incoming_grad, left.value.shape)
+    right.gradient += _reduce_to_shape(incoming_grad, right.value.shape)
 
 
 def op_substraction(node):
@@ -47,10 +48,11 @@ def op_substraction(node):
     negative contribution. Reused entries receive summed contributions.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += _reduce_to_shape(node.gradient, par0.value.shape)
-    par1.gradient += _reduce_to_shape(-node.gradient, par1.value.shape)
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += _reduce_to_shape(incoming_grad, left.value.shape)
+    right.gradient += _reduce_to_shape(-incoming_grad, right.value.shape)
 
 
 def op_division(node):
@@ -60,11 +62,12 @@ def op_division(node):
     evaluated at the broadcast output shape before reduction and accumulation.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += _reduce_to_shape(node.gradient / par1.value, par0.value.shape)
-    par1.gradient += _reduce_to_shape(
-        -node.gradient * par0.value / (par1.value) ** 2, par1.value.shape
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += _reduce_to_shape(incoming_grad / right.value, left.value.shape)
+    right.gradient += _reduce_to_shape(
+        -incoming_grad * left.value / (right.value) ** 2, right.value.shape
     )
 
 
@@ -76,10 +79,11 @@ def op_multiplication(node):
     reduced to the corresponding parent's original shape before accumulation.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += _reduce_to_shape(node.gradient * par1.value, par0.value.shape)
-    par1.gradient += _reduce_to_shape(node.gradient * par0.value, par1.value.shape)
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += _reduce_to_shape(incoming_grad * right.value, left.value.shape)
+    right.gradient += _reduce_to_shape(incoming_grad * left.value, right.value.shape)
 
 
 def op_matmul(node):
@@ -90,10 +94,11 @@ def op_matmul(node):
     by the incoming gradient. Both preserve their original operand shapes.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += node.gradient @ par1.value.T
-    par1.gradient += par0.value.T @ node.gradient
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += incoming_grad @ right.value.T
+    right.gradient += left.value.T @ incoming_grad
 
 
 def op_sum(node):
@@ -103,8 +108,9 @@ def op_sum(node):
     that contribution across the parent gradient array without changing its shape.
     """
     assert len(node.parents) == 1
-    par = node.parents[0]
-    par.gradient += node.gradient
+    parent = node.parents[0]
+    incoming_grad = node.gradient
+    parent.gradient += incoming_grad
 
 
 def op_mean(node):
@@ -115,8 +121,9 @@ def op_mean(node):
     parent gradient shape and accumulating onto its existing entries.
     """
     assert len(node.parents) == 1
-    par = node.parents[0]
-    par.gradient += node.gradient / np.size(node.parents[0].value)
+    parent = node.parents[0]
+    incoming_grad = node.gradient
+    parent.gradient += incoming_grad / np.size(node.parents[0].value)
 
 
 def op_reshape(node):
@@ -126,9 +133,10 @@ def op_reshape(node):
     matches the parent's value shape; the result node's gradient is preserved.
     """
     assert len(node.parents) == 1
-    par = node.parents[0]
-    contribution = node.gradient.reshape(par.value.shape)
-    par.gradient += contribution
+    parent = node.parents[0]
+    incoming_grad = node.gradient
+    contribution = incoming_grad.reshape(parent.value.shape)
+    parent.gradient += contribution
 
 
 def op_transpose(node):
@@ -138,9 +146,10 @@ def op_transpose(node):
     result node's gradient and is added to the parent's existing gradient.
     """
     assert len(node.parents) == 1
-    par = node.parents[0]
-    contribution = node.gradient.transpose()
-    par.gradient += contribution
+    parent = node.parents[0]
+    incoming_grad = node.gradient
+    contribution = incoming_grad.transpose()
+    parent.gradient += contribution
 
 
 def op_none(node):

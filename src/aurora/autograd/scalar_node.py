@@ -6,19 +6,21 @@ from math import exp
 def op_addition(node):
     """Accumulate the incoming gradient into both addition parents."""
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += node.gradient
-    par1.gradient += node.gradient
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += incoming_grad
+    right.gradient += incoming_grad
 
 
 def op_substraction(node):
     """Accumulate the incoming gradient with opposite signs into the parents."""
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += node.gradient
-    par1.gradient += -node.gradient
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += incoming_grad
+    right.gradient += -incoming_grad
 
 
 def op_division(node):
@@ -27,10 +29,11 @@ def op_division(node):
     The denominator must be nonzero; contributions use the saved parent values.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += (1 / par1.value) * node.gradient
-    par1.gradient += (-par0.value / (par1.value**2)) * node.gradient
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += (1 / right.value) * incoming_grad
+    right.gradient += (-left.value / (right.value**2)) * incoming_grad
 
 
 def op_multiplication(node):
@@ -39,17 +42,19 @@ def op_multiplication(node):
     Repeated parents receive both contributions through the two parent positions.
     """
     assert len(node.parents) == 2
-    par0 = node.parents[0]
-    par1 = node.parents[1]
-    par0.gradient += node.gradient * par1.value
-    par1.gradient += node.gradient * par0.value
+    left = node.parents[0]
+    right = node.parents[1]
+    incoming_grad = node.gradient
+    left.gradient += incoming_grad * right.value
+    right.gradient += incoming_grad * left.value
 
 
 def op_sigmoid(node):
     """Accumulate the incoming gradient times output * (1 - output)."""
     assert len(node.parents) == 1
-    par = node.parents[0]
-    par.gradient += node.gradient * node.value * (1 - node.value)
+    parent = node.parents[0]
+    incoming_grad = node.gradient
+    parent.gradient += incoming_grad * node.value * (1 - node.value)
 
 
 def op_none(node):
