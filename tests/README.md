@@ -34,6 +34,7 @@ python3 -B tests/run.py tensor -p test_broadcast_division.py
 python3 -B tests/run.py tensor -p test_power.py
 python3 -B tests/run.py tensor -p test_shapes.py
 python3 -B tests/run.py tensor -p test_reshape.py
+python3 -B tests/run.py tensor -p test_transpose.py
 python3 -B tests/run.py tensor -p test_sum.py
 python3 -B tests/run.py tensor -p test_mean.py
 python3 -B tests/run.py tensor -p test_clearing.py
@@ -112,10 +113,13 @@ leading and size-one axes, and both operand gradients against finite differences
 Division also rejects broadcast zero denominators. Five reshape checks cover
 forward element order and graph connection, independently owned storage, weighted
 backward layout and accumulation, repeated operands, and incompatible element
-counts. The full suite passes 136 tests, including 75 tensor checks.
+counts. Four transpose checks cover matrix values and graph connection, independent
+storage, gradient layout and accumulation, default higher-rank axis reversal,
+composed backward mapping, and scalar/vector behavior. The full suite passes 140
+tests, including 79 tensor checks.
 
 This M4 checkpoint does not cover every copied arithmetic method or the whole
-milestone. Axis-specific reductions, empty-input means, transpose, matrix
+milestone. Axis-specific reductions, empty-input means, matrix
 multiplication, network training, and a broader invalid-input policy are
 outside this suite. A failure or error remains visible and returns a nonzero status;
 missing or broken behavior is not skipped or marked as an expected failure.

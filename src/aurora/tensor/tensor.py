@@ -114,7 +114,19 @@ def op_reshape(node):
     assert len(node.parents) == 1
     par = node.parents[0]
     contribution = node.gradient.reshape(par.value.shape)
-    par.gradient += contribution  # + node.gradient
+    par.gradient += contribution
+
+
+def op_transpose(node):
+    """Reverse incoming gradient axes before accumulating into the transpose parent.
+
+    Default axis reversal is its own inverse. A local contribution preserves the
+    result node's gradient and is added to the parent's existing gradient.
+    """
+    assert len(node.parents) == 1
+    par = node.parents[0]
+    contribution = node.gradient.transpose()
+    par.gradient += contribution
 
 
 def op_none(node):
@@ -305,3 +317,13 @@ class Tensor:
         return Tensor(
             self._value.reshape(new_shape), parents=(self,), operation=op_reshape
         )
+
+    def transpose(self):
+        """Return a connected tensor with its axes in reverse order.
+
+        For a matrix, rows become columns. Scalars and one-dimensional arrays
+        retain their shapes. NumPy performs the permutation; the returned Tensor
+        owns independent storage and records this tensor as its sole parent.
+        Backward reverses gradient axes before accumulation into the parent.
+        """
+        return Tensor(self._value.transpose(), parents=(self,), operation=op_transpose)
