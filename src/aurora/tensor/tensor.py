@@ -82,6 +82,20 @@ def op_multiplication(node):
     par1.gradient += _reduce_to_shape(node.gradient * par0.value, par1.value.shape)
 
 
+def op_matmul(node):
+    """Accumulate two-dimensional matrix-product gradient contributions.
+
+    The left contribution is the incoming gradient multiplied by the transposed
+    right value. The right contribution uses the transposed left value multiplied
+    by the incoming gradient. Both preserve their original operand shapes.
+    """
+    assert len(node.parents) == 2
+    par0 = node.parents[0]
+    par1 = node.parents[1]
+    par0.gradient += node.gradient @ par1.value.T
+    par1.gradient += par0.value.T @ node.gradient
+
+
 def op_sum(node):
     """Accumulate a full-array sum result gradient into every parent element.
 
@@ -257,6 +271,23 @@ class Tensor:
             b = b * b
             exp >>= 1
         return par
+
+    def __matmul__(self, other):
+        """Return a connected matrix product of two two-dimensional tensors.
+
+        Each output entry is a row/column dot product. The output has the left
+        operand's row count and the right operand's column count.
+
+        Raises:
+
+        - `ValueError`: Either operand is not two-dimensional, or NumPy rejects
+          incompatible inner dimensions.
+        """
+        if self.value.ndim != 2 or other.value.ndim != 2:
+            raise ValueError("Expected values to have 2 dimensions for matmul")
+        return Tensor(
+            self.value @ other.value, parents=(self, other), operation=op_matmul
+        )
 
     def sum(self):
         """Sum all array elements while preserving the graph connection.
