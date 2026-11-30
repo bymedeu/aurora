@@ -16,7 +16,7 @@ python3 -B tests/run.py
 | `optim/` | Updates from supplied gradients, fresh leaves, old-state preservation, and the public export. |
 | `model/` | `from aurora import Aurora`, parameter state, connected prediction nodes, and `fit` behavior. |
 | `integration/` | Connections between loss construction, backward, and parameter updates. |
-| `tensor/` | Value and gradient normalization/ownership, leaf state, equal-shape addition, subtraction, multiplication, and division, local gradient accumulation, full-array sums and non-empty means, shape-preserving clearing, and backward integration. |
+| `tensor/` | Value and gradient normalization/ownership, leaf state, broadcast-aware addition, subtraction, multiplication, and division, local gradient accumulation, full-array sums and non-empty means, shape-preserving clearing, and backward integration. |
 
 ```bash
 python3 -B tests/run.py --list
@@ -28,7 +28,9 @@ python3 -B tests/run.py tensor -p test_broadcast_addition.py
 python3 -B tests/run.py tensor -p test_subtraction.py
 python3 -B tests/run.py tensor -p test_broadcast_subtraction.py
 python3 -B tests/run.py tensor -p test_multiplication.py
+python3 -B tests/run.py tensor -p test_broadcast_multiplication.py
 python3 -B tests/run.py tensor -p test_division.py
+python3 -B tests/run.py tensor -p test_broadcast_division.py
 python3 -B tests/run.py tensor -p test_power.py
 python3 -B tests/run.py tensor -p test_shapes.py
 python3 -B tests/run.py tensor -p test_sum.py
@@ -98,15 +100,19 @@ when the same tensor appears on both sides. Four division checks cover equal-sha
 forward values, zero denominators, gradient accumulation, and both operand
 gradients against finite differences. Four power checks cover shape preservation,
 constant ones for exponent zero, composed gradients, and invalid exponents. The
-shape check covers rejection of unequal operands for multiplication and division. Four broadcast addition checks cover both operand orders,
+shape check covers incompatible broadcast shapes across all four binary
+arithmetic operations. Four broadcast addition checks cover both operand orders,
 reductions of extra leading and expanded size-one axes, scalar accumulation,
 and incompatible shapes. Four broadcast subtraction checks cover signed gradients
 in both operand orders, leading and size-one axes, existing-gradient accumulation,
-scalar tensors, and incompatible shapes. The full suite passes 124 tests, including
-63 tensor checks.
+scalar tensors, and incompatible shapes. Three broadcast multiplication and four
+broadcast division checks cover both operand orders, scalar tensors, accumulation,
+leading and size-one axes, and both operand gradients against finite differences.
+Division also rejects broadcast zero denominators. The full suite passes 131 tests,
+including 70 tensor checks.
 
 This M4 checkpoint does not cover every copied arithmetic method or the whole
-milestone. Broadcasting for other arithmetic, axis-specific reductions, empty-input means,
-matrix multiplication, network training, and a broader invalid-input policy are
+milestone. Axis-specific reductions, empty-input means, reshape/transpose, matrix
+multiplication, network training, and a broader invalid-input policy are
 outside this suite. A failure or error remains visible and returns a nonzero status;
 missing or broken behavior is not skipped or marked as an expected failure.

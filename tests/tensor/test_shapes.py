@@ -1,26 +1,26 @@
-"""Verify multiplication and division require equal shapes."""
+"""Verify all binary arithmetic rejects incompatible broadcast shapes."""
 
 import operator
 import unittest
+
+import numpy as np
 
 from aurora.tensor import Tensor
 
 
 class TensorArithmeticShapeTests(unittest.TestCase):
-    def test_arithmetic_rejects_broadcastable_but_unequal_shapes(self):
-        cases = (([[1, 2], [3, 4]], [1, 2]), ([1, 2], 2), (2, [1, 2]))
-        for operation in (operator.mul, operator.truediv):
-            for left, right in cases:
-                a, b = Tensor(left), Tensor(right)
-                with self.subTest(
-                    operation=operation.__name__,
-                    left=a.value.shape,
-                    right=b.value.shape,
+    def test_arithmetic_rejects_incompatible_broadcast_shapes(self):
+        cases = (((2, 3), (3, 2)), ((2,), (3,)), ((2, 3, 4), (2, 4, 3)))
+        for operation in (operator.add, operator.sub, operator.mul, operator.truediv):
+            for left_shape, right_shape in cases:
+                a, b = Tensor(np.ones(left_shape)), Tensor(np.ones(right_shape))
+                with (
+                    self.subTest(
+                        operation=operation.__name__, left=left_shape, right=right_shape
+                    ),
+                    self.assertRaises(ValueError),
                 ):
-                    with self.assertRaises(ValueError) as error:
-                        operation(a, b)
-                    self.assertIn(str(a.value.shape), str(error.exception))
-                    self.assertIn(str(b.value.shape), str(error.exception))
+                    operation(a, b)
 
 
 if __name__ == "__main__":

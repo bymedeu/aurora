@@ -54,26 +54,32 @@ def op_substraction(node):
 
 
 def op_division(node):
-    """Accumulate quotient derivatives using the saved parent values."""
+    """Accumulate quotient derivatives reduced to each operand's original shape.
+
+    Contributions use the incoming gradient and saved forward values. They are
+    evaluated at the broadcast output shape before reduction and accumulation.
+    """
     assert len(node.parents) == 2
     par0 = node.parents[0]
     par1 = node.parents[1]
-    par0.gradient += (1 / par1.value) * node.gradient
-    par1.gradient += (-par0.value / (par1.value**2)) * node.gradient
+    par0.gradient += _reduce_to_shape(node.gradient / par1.value, par0.value.shape)
+    par1.gradient += _reduce_to_shape(
+        -node.gradient * par0.value / (par1.value) ** 2, par1.value.shape
+    )
 
 
 def op_multiplication(node):
     """Accumulate elementwise product derivatives into both parents.
 
     Each contribution multiplies the incoming gradient by the other parent value.
-    Repeated operands retain both contributions. Broadcasting derivatives still
-    require separate shape-reduction support.
+    Repeated operands retain both contributions. Each complete contribution is
+    reduced to the corresponding parent's original shape before accumulation.
     """
     assert len(node.parents) == 2
     par0 = node.parents[0]
     par1 = node.parents[1]
-    par0.gradient += node.gradient * par1.value
-    par1.gradient += node.gradient * par0.value
+    par0.gradient += _reduce_to_shape(node.gradient * par1.value, par0.value.shape)
+    par1.gradient += _reduce_to_shape(node.gradient * par0.value, par1.value.shape)
 
 
 def op_sum(node):
@@ -122,7 +128,7 @@ class Tensor:
     - `operation`: Local backward callback accepting this result node and
       returning None. Leaf tensors use a no-op callback.
 
-    Forward broadcasting accepted by NumPy is not general backward support.
+    Binary arithmetic supports NumPy-compatible broadcasting and gradient reduction.
     """
 
     def __init__(self, value, parents=(), operation=op_none, gradient=None) -> None:
@@ -179,11 +185,11 @@ class Tensor:
         return Tensor(self.value - other.value, (self, other), op_substraction)
 
     def __mul__(self, other):
-        """Multiply elementwise, raising ValueError if the operand shapes differ."""
-        if self.value.shape != other.value.shape:
-            raise ValueError(
-                f"Self.value.shape = {self.value.shape} when other.value.shape = {other.value.shape}"
-            )
+        """Multiply elementwise using NumPy-compatible broadcasting.
+
+        NumPy raises ValueError for incompatible shapes. Backward reduces each
+        complete product-rule contribution to its parent's original shape.
+        """
         return Tensor(self.value * other.value, (self, other), op_multiplication)
 
     def __truediv__(self, other):
@@ -195,13 +201,9 @@ class Tensor:
 
         Raises:
 
-        - `ValueError`: The operand shapes differ.
+        - `ValueError`: The operand shapes are incompatible for broadcasting.
         - `ZeroDivisionError`: Any denominator element equals zero.
         """
-        if self.value.shape != other.value.shape:
-            raise ValueError(
-                f"Self.value.shape = {self.value.shape} when other.value.shape = {other.value.shape}"
-            )
         if 0 in other.value:
             raise ZeroDivisionError
         return Tensor(self.value / other.value, (self, other), op_division)

@@ -1,9 +1,8 @@
 Milestone: M4 — NumPy Tensors and Autograd
 
-Status: IN PROGRESS — construction, broadcast addition and subtraction, equal-shape
-multiplication, and division, integer powers, full-array sum, non-empty
-full-array mean, and gradient clearing verified.
-Updated: 2026-11-29.
+Status: IN PROGRESS — construction, broadcast arithmetic, integer powers,
+full-array sum, non-empty full-array mean, and gradient clearing verified.
+Updated: 2026-11-30.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
 confirmed on 2026-11-04. No additional M3 entry review blocks M4.
@@ -34,14 +33,17 @@ Verified implementation evidence:
   signed gradients to the original shapes. Four broadcast tests cover both operand
   orders, leading and size-one axes, accumulation, scalar tensors, and invalid shapes.
   Repeated equal-shape operand contributions cancel.
-- Equal-shape division rejects any zero denominator element. Both operand
-  gradients accumulate through a weighted loss and agree with finite differences.
+- Multiplication and division support NumPy-compatible broadcast shapes. Complete
+  local derivative contributions are reduced to each parent's original shape.
+  Seven tests cover operand order, scalar tensors, leading and size-one axes,
+  existing-gradient accumulation, and both operand gradients against finite
+  differences. Division rejects any zero denominator element.
 - Addition supports NumPy-compatible broadcasting and reduces contributions to
   each parent's original shape. Four tests cover matrix/vector operand order,
   size-one and leading axes, scalar accumulation, and incompatible shapes.
-- Multiplication and division reject unequal operand shapes.
-  Integer powers preserve input shape and compose equal-shape products. Zero
-  exponent produces a constant tensor of ones.
+- Binary arithmetic rejects incompatible broadcast shapes. Integer powers
+  preserve input shape and compose connected products. Zero exponent produces
+  a constant tensor of ones.
 - Graph clearing delegates to each node's clear_gradient method, preserving
   valid gradient shapes, values and graph metadata. Unrelated nodes are untouched;
   repeated clearing and backward reproduce nonuniform array gradients.
@@ -51,11 +53,10 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 124 tests pass: the existing 61 scalar/model checks and 63 tensor checks.
+- All 131 tests pass: the existing 61 scalar/model checks and 70 tensor checks.
 
 Known boundaries:
-- Multiplication and division still require equal shapes.
-  The reduction helper assumes valid broadcast inputs and original parent shapes.
+- The reduction helper assumes valid broadcast inputs and original parent shapes.
 - Selected-axis reductions, reshape/transpose, matrix multiplication, an array
   activation, and tensor-based network training are not delivered yet. Mean is
   verified for non-empty inputs; its empty-input policy remains outside the contract.
@@ -68,13 +69,13 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Extend multiplication and division to compatible broadcast shapes. Calculate
-  each local derivative contribution at the output shape, then reduce it to the
-  original operand shape. Retain division's zero-denominator check.
+- Add Tensor.reshape(new_shape) with a connected result and a backward callback
+  that restores the incoming gradient to the parent's original shape before
+  accumulation. Preserve element order and let NumPy validate the target shape.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Extend broadcasting to the remaining arithmetic and add reshape/transpose rules.
+- Add reshape/transpose rules.
 - Add matrix multiplication and one array activation, sufficient for a small network.
 - Enforce gradient-shape invariants and document the supported mutation/seeding
   behavior without building a general-purpose validation framework.
