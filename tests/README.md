@@ -36,6 +36,7 @@ python3 -B tests/run.py tensor -p test_shapes.py
 python3 -B tests/run.py tensor -p test_reshape.py
 python3 -B tests/run.py tensor -p test_transpose.py
 python3 -B tests/run.py tensor -p test_matmul.py
+python3 -B tests/run.py tensor -p test_sigmoid.py
 python3 -B tests/run.py tensor -p test_sum.py
 python3 -B tests/run.py tensor -p test_mean.py
 python3 -B tests/run.py tensor -p test_clearing.py
@@ -119,11 +120,14 @@ storage, gradient layout and accumulation, default higher-rank axis reversal,
 composed backward mapping, and scalar/vector behavior. Eight matrix multiplication
 checks cover two-dimensional products, graph links and state, incompatible ranks
 and inner dimensions, gradient accumulation, repeated operands, and both operand
-gradients against finite differences. The full suite passes 148 tests, including
-87 tensor checks.
+gradients against finite differences. Six sigmoid checks cover array ranks and
+shape preservation, input and gradient ownership, nonuniform gradient accumulation,
+shared output paths, finite differences after matmul, and large finite inputs
+with overflow checks enabled. The full suite passes 154 tests, including 93 tensor
+checks.
 
 This M4 checkpoint does not cover every copied arithmetic method or the whole
 milestone. Axis-specific reductions, empty-input means, vector/batched matrix
-multiplication, an array activation, network training, and a broader invalid-input policy are
+multiplication, network training, and a broader invalid-input policy are
 outside this suite. A failure or error remains visible and returns a nonzero status;
 missing or broken behavior is not skipped or marked as an expected failure.

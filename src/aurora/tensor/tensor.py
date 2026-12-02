@@ -113,6 +113,18 @@ def op_sum(node):
     parent.gradient += incoming_grad
 
 
+def op_sigmoid(node):
+    """Accumulate elementwise sigmoid derivatives using the saved output values.
+
+    Each input receives incoming_gradient * output * (1 - output), preserving
+    the input shape and adding to its existing gradient.
+    """
+    assert len(node.parents) == 1
+    parent = node.parents[0]
+    incoming_grad = node.gradient
+    parent.gradient += incoming_grad * node.value * (1 - node.value)
+
+
 def op_mean(node):
     """Accumulate the incoming mean gradient divided by the input element count.
 
@@ -297,6 +309,23 @@ class Tensor:
         return Tensor(
             self.value @ other.value, parents=(self, other), operation=op_matmul
         )
+
+    def sigmoid(self):
+        """Return a connected elementwise sigmoid with the input shape preserved.
+
+        Boolean masks select nonnegative and negative inputs before exponential
+        evaluation, avoiding overflow for large finite values. Output values are
+        independently stored; input values and existing gradients are preserved.
+        The result records this tensor as its sole parent and uses the elementwise
+        sigmoid backward rule.
+        """
+        mask = self.value >= 0
+        new_value = np.zeros(shape=self.value.shape)
+        new_value[mask] = 1.0 / (1.0 + np.exp(-self.value[mask]))
+        exponential = np.exp(self.value[~mask])
+        new_value[~mask] = exponential / (1.0 + exponential)
+
+        return Tensor(new_value, (self,), op_sigmoid)
 
     def sum(self):
         """Sum all array elements while preserving the graph connection.

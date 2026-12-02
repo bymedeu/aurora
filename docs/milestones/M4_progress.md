@@ -1,8 +1,9 @@
 Milestone: M4 — NumPy Tensors and Autograd
 
 Status: IN PROGRESS — construction, broadcast arithmetic, integer powers,
-full-array sum and mean, reshape, transpose, 2D matrix multiplication, and gradient clearing verified.
-Updated: 2026-11-30.
+full-array sum and mean, reshape, transpose, 2D matrix multiplication, sigmoid,
+and gradient clearing verified.
+Updated: 2026-12-02.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
 confirmed on 2026-11-04. No additional M3 entry review blocks M4.
@@ -57,6 +58,11 @@ Verified implementation evidence:
   and the transposed left value times incoming gradient into the right operand.
   Eight tests cover forward values and state, incompatible shapes and ranks,
   nonuniform gradients, accumulation, repeated operands, and finite differences.
+- Elementwise sigmoid preserves input shape and graph connection. Separate masked
+  evaluations avoid exponential overflow for large finite inputs. Six tests cover
+  numerical values, independent storage and input preservation, nonuniform gradient
+  accumulation, repeated output paths, and finite differences after matrix
+  multiplication.
 - Graph clearing delegates to each node's clear_gradient method, preserving
   valid gradient shapes, values and graph metadata. Unrelated nodes are untouched;
   repeated clearing and backward reproduce nonuniform array gradients.
@@ -66,15 +72,15 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 148 tests pass: the existing 61 scalar/model checks and 87 tensor checks.
+- All 154 tests pass: the existing 61 scalar/model checks and 93 tensor checks.
 
 Known boundaries:
 - The reduction helper assumes valid broadcast inputs and original parent shapes.
 - Matrix multiplication accepts two-dimensional operands. Vector and batched
   matrix products are outside its current contract.
-- Selected-axis reductions, an array activation, and tensor-based network
-  training are not delivered yet. Mean is
-  verified for non-empty inputs; its empty-input policy remains outside the contract.
+- Selected-axis reductions and tensor-based network training are not delivered
+  yet. Mean is verified for non-empty inputs; its empty-input policy remains
+  outside the contract.
 - Supplied and assigned gradient shapes are not validated. Mutation and invalid
   input policies remain limited to the current supported use cases.
 - Basic Pyright checks accept both current node classes, but traversal containers
@@ -84,13 +90,12 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Add an array activation using the existing scalar sigmoid as the mathematical
-  reference. Preserve input shape, record the parent, and propagate elementwise
-  incoming-gradient contributions with stable numerical behavior.
+- Add a tensor mean-squared-error helper alongside the existing scalar loss.
+  Accept non-empty prediction and target tensors of the same shape, and compose
+  existing tensor operations into a connected scalar average of squared errors.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Add one array activation, sufficient for a small network.
 - Enforce gradient-shape invariants and document the supported mutation/seeding
   behavior without building a general-purpose validation framework.
 - Supply minimum layer/parameter structure, a tensor loss, and tensor parameter
