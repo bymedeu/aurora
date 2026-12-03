@@ -12,7 +12,7 @@ python3 -B tests/run.py
 | Folder | What it checks |
 | --- | --- |
 | `autograd/` | Scalar operations, ordering, backward, clearing, sigmoid, and powers. |
-| `nn/` | MSE values, averaging, gradients, and its public package export. |
+| `nn/` | Scalar and tensor MSE values, averaging, gradients, input validation, and public exports. |
 | `optim/` | Updates from supplied gradients, fresh leaves, old-state preservation, and the public export. |
 | `model/` | `from aurora import Aurora`, parameter state, connected prediction nodes, and `fit` behavior. |
 | `integration/` | Connections between loss construction, backward, and parameter updates. |
@@ -41,6 +41,7 @@ python3 -B tests/run.py tensor -p test_sum.py
 python3 -B tests/run.py tensor -p test_mean.py
 python3 -B tests/run.py tensor -p test_clearing.py
 python3 -B tests/run.py nn optim
+python3 -B tests/run.py nn -p test_tensor_losses.py
 python3 -B tests/run.py model -p test_prediction.py
 python3 -B tests/run.py model -p test_fit.py --failfast
 ```
@@ -123,8 +124,11 @@ and inner dimensions, gradient accumulation, repeated operands, and both operand
 gradients against finite differences. Six sigmoid checks cover array ranks and
 shape preservation, input and gradient ownership, nonuniform gradient accumulation,
 shared output paths, finite differences after matmul, and large finite inputs
-with overflow checks enabled. The full suite passes 154 tests, including 93 tensor
-checks.
+with overflow checks enabled. Seven tensor MSE checks in nn/test_tensor_losses.py
+cover input ranks and preservation, gradient accumulation, nonsquare finite
+differences, perfect predictions, shape and empty-input validation, and the public
+export. The full suite passes 161 tests, including 93 tensor primitive checks and
+seven tensor-loss checks.
 
 This M4 checkpoint does not cover every copied arithmetic method or the whole
 milestone. Axis-specific reductions, empty-input means, vector/batched matrix

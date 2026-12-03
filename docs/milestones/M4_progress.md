@@ -2,8 +2,8 @@ Milestone: M4 — NumPy Tensors and Autograd
 
 Status: IN PROGRESS — construction, broadcast arithmetic, integer powers,
 full-array sum and mean, reshape, transpose, 2D matrix multiplication, sigmoid,
-and gradient clearing verified.
-Updated: 2026-12-02.
+tensor MSE, and gradient clearing verified.
+Updated: 2026-12-03.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
 confirmed on 2026-11-04. No additional M3 entry review blocks M4.
@@ -63,6 +63,10 @@ Verified implementation evidence:
   numerical values, independent storage and input preservation, nonuniform gradient
   accumulation, repeated output paths, and finite differences after matrix
   multiplication.
+- Tensor MSE accepts equal-shaped non-empty tensors, composes squared errors and
+  full-array mean into a connected scalar, and is exported from aurora.nn. Seven
+  tests cover scalar and array losses, input preservation, gradient accumulation,
+  nonsquare finite differences, perfect predictions, validation, and the export.
 - Graph clearing delegates to each node's clear_gradient method, preserving
   valid gradient shapes, values and graph metadata. Unrelated nodes are untouched;
   repeated clearing and backward reproduce nonuniform array gradients.
@@ -72,7 +76,8 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 154 tests pass: the existing 61 scalar/model checks and 93 tensor checks.
+- All 161 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
+  checks, and seven tensor-loss checks.
 
 Known boundaries:
 - The reduction helper assumes valid broadcast inputs and original parent shapes.
@@ -90,16 +95,16 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Add a tensor mean-squared-error helper alongside the existing scalar loss.
-  Accept non-empty prediction and target tensors of the same shape, and compose
-  existing tensor operations into a connected scalar average of squared errors.
+- Add a tensor gradient-descent helper using supplied parameter values and
+  gradients. Return fresh Tensor leaves with updated values and zero gradients,
+  preserving the original parameters and their graph state.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
 - Enforce gradient-shape invariants and document the supported mutation/seeding
   behavior without building a general-purpose validation framework.
-- Supply minimum layer/parameter structure, a tensor loss, and tensor parameter
-  updates. Existing M3 model, loss, and update helpers remain scalar-oriented.
+- Supply minimum layer/parameter structure and tensor parameter updates. Existing
+  M3 model and update helpers remain scalar-oriented; tensor MSE is verified.
 - Train a small network on batches, with reproducible correctness and loss-reduction
   evidence, then explain its shapes, gradient flow, and main computational costs.
 
