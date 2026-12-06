@@ -10,9 +10,9 @@ from aurora.tensor import Tensor
 
 class TensorMeanSquaredErrorTests(unittest.TestCase):
     def setUp(self):
-        from aurora.nn.losses import tensor_mean_squared_error
+        from aurora.nn.losses import mean_squared_error
 
-        self.mse = tensor_mean_squared_error
+        self.mse = mean_squared_error
 
     def test_forward_returns_a_scalar_mean_for_nonempty_input_ranks(self):
         cases = (
@@ -90,9 +90,21 @@ class TensorMeanSquaredErrorTests(unittest.TestCase):
                 self.mse(Tensor(np.empty(shape)), Tensor(np.empty(shape)))
 
     def test_public_package_export(self):
-        from aurora.nn import tensor_mean_squared_error
+        from aurora.nn import mean_squared_error
 
-        self.assertIs(tensor_mean_squared_error, self.mse)
+        self.assertIs(mean_squared_error, self.mse)
+
+    def test_mixing_scalar_lists_and_tensors_raises_type_error(self):
+        from aurora.autograd import AutoNode
+
+        scalar_nodes = [AutoNode(1)]
+        tensor = Tensor([1])
+        for predictions, targets in ((tensor, scalar_nodes), (scalar_nodes, tensor)):
+            with (
+                self.subTest(predictions=type(predictions)),
+                self.assertRaises(TypeError),
+            ):
+                self.mse(predictions, targets)
 
 
 if __name__ == "__main__":

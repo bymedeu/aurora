@@ -1,42 +1,45 @@
+"""Gradient-descent updates for scalar and tensor parameters."""
+
+from typing import TypeVar, overload
+
 from aurora.autograd import AutoNode
 from aurora.tensor import Tensor
 
+_Node = TypeVar("_Node", AutoNode, Tensor)
 
+
+@overload
 def gradient_descent_step(
     parameters: list[AutoNode], learning_rate: float
-) -> list[AutoNode]:
-    """Return fresh scalar leaves updated using supplied parameter gradients.
-
-    Original parameter values, gradients, and graph metadata are preserved.
-    Each returned AutoNode has zero gradient and no parents.
-    """
-    res = []
-    for parameter in parameters:
-        res.append(AutoNode(parameter.value - learning_rate * parameter.gradient))
-    return res
+) -> list[AutoNode]: ...
 
 
-def tensor_gradient_descent_step(
+@overload
+def gradient_descent_step(
     parameters: list[Tensor], learning_rate: float
-) -> list[Tensor]:
-    """Return fresh tensor leaves after an elementwise gradient-descent update.
+) -> list[Tensor]: ...
+
+
+def gradient_descent_step(parameters: list[_Node], learning_rate: float) -> list[_Node]:
+    """Return fresh leaves updated using supplied parameter gradients.
 
     Parameters:
 
-    - `parameters`: Tensor parameters with supplied gradients matching their value
-      shapes. Parameters can have different shapes from one another.
+    - `parameters`: A list of AutoNodes or a list of Tensors. Tensor gradients
+      must match their value shapes; parameter shapes may differ from each other.
     - `learning_rate`: Multiplier for the subtracted gradient contribution.
 
     Returns:
 
-    - A new list of Tensor leaves containing value - learning_rate * gradient.
-      Each has independently owned storage, zero gradients, and no parents.
+    - A new list of the same node type, with value - learning_rate * gradient.
+      Each node has zero gradients and no parents. Original state is preserved.
 
-    NumPy performs the numerical arithmetic across each parameter array. The
-    Python loop visits parameter objects. Originals and their graph metadata are
-    preserved; gradient calculation is performed separately by backward.
+    NumPy performs the arithmetic within each tensor parameter array; the Python
+    loop visits parameter objects. Backward calculates gradients separately.
     """
-    res = []
+    res: list[_Node] = []
     for parameter in parameters:
-        res.append(Tensor(parameter.value - learning_rate * parameter.gradient))
+        res.append(
+            type(parameter)(parameter.value - learning_rate * parameter.gradient)
+        )
     return res

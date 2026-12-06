@@ -5,15 +5,15 @@ import unittest
 import numpy as np
 
 from aurora.autograd import backward
-from aurora.nn import tensor_mean_squared_error
+from aurora.nn import mean_squared_error
 from aurora.tensor import Tensor
 
 
 class TensorGradientDescentTests(unittest.TestCase):
     def setUp(self):
-        from aurora.optim.gradient_descent import tensor_gradient_descent_step
+        from aurora.optim.gradient_descent import gradient_descent_step
 
-        self.step = tensor_gradient_descent_step
+        self.step = gradient_descent_step
 
     def test_updates_mixed_parameter_shapes_using_their_supplied_gradients(self):
         parameters = [
@@ -68,13 +68,11 @@ class TensorGradientDescentTests(unittest.TestCase):
         inputs = Tensor([[1, 0], [0, 1]])
         weights, bias = Tensor([[1], [2]]), Tensor([0])
         targets = Tensor([[0], [0]])
-        loss = tensor_mean_squared_error(inputs @ weights + bias, targets)
+        loss = mean_squared_error(inputs @ weights + bias, targets)
 
         backward(loss)
         updated_weights, updated_bias = self.step([weights, bias], 0.1)
-        new_loss = tensor_mean_squared_error(
-            inputs @ updated_weights + updated_bias, targets
-        )
+        new_loss = mean_squared_error(inputs @ updated_weights + updated_bias, targets)
 
         self.assertAlmostEqual(loss.value.item(), 2.5)
         np.testing.assert_array_equal(weights.gradient, [[1], [2]])
@@ -85,9 +83,9 @@ class TensorGradientDescentTests(unittest.TestCase):
         self.assertLess(new_loss.value.item(), loss.value.item())
 
     def test_public_package_export(self):
-        from aurora.optim import tensor_gradient_descent_step
+        from aurora.optim import gradient_descent_step
 
-        self.assertIs(tensor_gradient_descent_step, self.step)
+        self.assertIs(gradient_descent_step, self.step)
 
 
 if __name__ == "__main__":

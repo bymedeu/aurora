@@ -81,8 +81,18 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 166 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
-  checks, seven tensor-loss checks, and five tensor-update checks.
+- Scalar and tensor callers share mean_squared_error and gradient_descent_step.
+  Overload annotations retain the corresponding scalar/tensor return types;
+  MSE selects its calculation by input representation and updates preserve node
+  type. Tensor-prefixed helper names have been removed from the public exports.
+- Gradient accumulation across two separately constructed, unequally sized
+  batches matches the full-batch parameter gradients and update when each batch
+  mean is weighted by its share of examples. Parameters stay fixed until the
+  accumulated update, and clearing occurs once before the group of backward calls.
+- All 168 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
+  checks, eight tensor-loss checks, five tensor-update checks, and one additional
+  integration check for weighted batch accumulation. Pyright also verifies the
+  inferred return types for both public helper names and both input types.
 
 Known boundaries:
 - The reduction helper assumes valid broadcast inputs and original parent shapes.
