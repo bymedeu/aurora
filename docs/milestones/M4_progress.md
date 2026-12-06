@@ -2,8 +2,8 @@ Milestone: M4 — NumPy Tensors and Autograd
 
 Status: IN PROGRESS — construction, broadcast arithmetic, integer powers,
 full-array sum and mean, reshape, transpose, 2D matrix multiplication, sigmoid,
-tensor MSE, and gradient clearing verified.
-Updated: 2026-12-03.
+tensor MSE and parameter updates, and gradient clearing verified.
+Updated: 2026-12-06.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
 confirmed on 2026-11-04. No additional M3 entry review blocks M4.
@@ -67,6 +67,11 @@ Verified implementation evidence:
   full-array mean into a connected scalar, and is exported from aurora.nn. Seven
   tests cover scalar and array losses, input preservation, gradient accumulation,
   nonsquare finite differences, perfect predictions, validation, and the export.
+- Tensor gradient descent updates whole parameter arrays using supplied gradients
+  and returns fresh Tensor leaves with zero gradients. Five tests cover mixed
+  parameter shapes, independent storage and preserved graph state, zero-gradient
+  and zero-rate behavior, the public export, and a complete batched learning step
+  whose MSE decreases from 2.5 to 1.305 after an update.
 - Graph clearing delegates to each node's clear_gradient method, preserving
   valid gradient shapes, values and graph metadata. Unrelated nodes are untouched;
   repeated clearing and backward reproduce nonuniform array gradients.
@@ -76,8 +81,8 @@ Verified implementation evidence:
   differentiates the sum of output elements.
 - Docstrings describe current behavior using Markdown-friendly sections and
   bullet lists. Actual Pyright Markdown and plaintext hover responses were checked.
-- All 161 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
-  checks, and seven tensor-loss checks.
+- All 166 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
+  checks, seven tensor-loss checks, and five tensor-update checks.
 
 Known boundaries:
 - The reduction helper assumes valid broadcast inputs and original parent shapes.
@@ -95,16 +100,16 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Add a tensor gradient-descent helper using supplied parameter values and
-  gradients. Return fresh Tensor leaves with updated values and zero gradients,
-  preserving the original parameters and their graph state.
+- Write a reproducible batched linear-regression example using tensor matmul,
+  bias broadcasting, tensor MSE, backward, and fresh parameter leaves after each
+  update. Record loss reduction and explain the batch and parameter shapes.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
 - Enforce gradient-shape invariants and document the supported mutation/seeding
   behavior without building a general-purpose validation framework.
-- Supply minimum layer/parameter structure and tensor parameter updates. Existing
-  M3 model and update helpers remain scalar-oriented; tensor MSE is verified.
+- Supply minimum layer/parameter structure. Existing M3 model and update helpers
+  remain scalar-oriented; separate tensor MSE and parameter updates are verified.
 - Train a small network on batches, with reproducible correctness and loss-reduction
   evidence, then explain its shapes, gradient flow, and main computational costs.
 

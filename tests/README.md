@@ -13,7 +13,7 @@ python3 -B tests/run.py
 | --- | --- |
 | `autograd/` | Scalar operations, ordering, backward, clearing, sigmoid, and powers. |
 | `nn/` | Scalar and tensor MSE values, averaging, gradients, input validation, and public exports. |
-| `optim/` | Updates from supplied gradients, fresh leaves, old-state preservation, and the public export. |
+| `optim/` | Scalar and tensor updates from supplied gradients, fresh leaves, old-state preservation, exports, and a batched learning step. |
 | `model/` | `from aurora import Aurora`, parameter state, connected prediction nodes, and `fit` behavior. |
 | `integration/` | Connections between loss construction, backward, and parameter updates. |
 | `tensor/` | Value and gradient normalization/ownership, leaf state, broadcast-aware addition, subtraction, multiplication, and division, local gradient accumulation, full-array sums and non-empty means, shape-preserving clearing, and backward integration. |
@@ -42,6 +42,7 @@ python3 -B tests/run.py tensor -p test_mean.py
 python3 -B tests/run.py tensor -p test_clearing.py
 python3 -B tests/run.py nn optim
 python3 -B tests/run.py nn -p test_tensor_losses.py
+python3 -B tests/run.py optim -p test_tensor_gradient_descent.py
 python3 -B tests/run.py model -p test_prediction.py
 python3 -B tests/run.py model -p test_fit.py --failfast
 ```
@@ -127,8 +128,11 @@ shared output paths, finite differences after matmul, and large finite inputs
 with overflow checks enabled. Seven tensor MSE checks in nn/test_tensor_losses.py
 cover input ranks and preservation, gradient accumulation, nonsquare finite
 differences, perfect predictions, shape and empty-input validation, and the public
-export. The full suite passes 161 tests, including 93 tensor primitive checks and
-seven tensor-loss checks.
+export. Five tensor update checks cover heterogeneous parameter shapes, supplied
+gradients, independently stored fresh leaves, preservation of old state and graph,
+zero-gradient/zero-rate behavior, package export, and one complete batched learning
+step with reduced MSE. The full suite passes 166 tests, including 93 tensor primitive
+checks, seven tensor-loss checks, and five tensor-update checks.
 
 This M4 checkpoint does not cover every copied arithmetic method or the whole
 milestone. Axis-specific reductions, empty-input means, vector/batched matrix
