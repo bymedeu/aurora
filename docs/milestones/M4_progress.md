@@ -2,8 +2,9 @@ Milestone: M4 — NumPy Tensors and Autograd
 
 Status: IN PROGRESS — construction, broadcast arithmetic, integer powers,
 full-array sum and mean, reshape, transpose, 2D matrix multiplication, sigmoid,
-tensor MSE and parameter updates, and gradient clearing verified.
-Updated: 2026-12-06.
+tensor MSE and parameter updates, gradient clearing, and batched linear training
+verified.
+Updated: 2026-12-07.
 
 M3 is complete, with implementation delivered on 2026-10-17 and milestone closure
 confirmed on 2026-11-04. No additional M3 entry review blocks M4.
@@ -89,16 +90,24 @@ Verified implementation evidence:
   batches matches the full-batch parameter gradients and update when each batch
   mean is weighted by its share of examples. Parameters stay fixed until the
   accumulated update, and clearing occurs once before the group of backward calls.
-- All 168 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
+- A reproducible batched linear-regression example trains on four examples with
+  shapes (4, 1), a weight shaped (1, 1), and a broadcast bias shaped (1,).
+  It reuses the first training loss as its initial measurement and evaluates the
+  final parameters once after all 2,000 updates. Learning rate 0.1 takes MSE from
+  41 to approximately 1.77e-30, with weight 2 and bias 1. An integration regression
+  checks convergence, preserved data, and the reported final loss against the
+  numerical MSE of the final parameters.
+- All 169 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
   checks, eight tensor-loss checks, five tensor-update checks, and one additional
-  integration check for weighted batch accumulation. Pyright also verifies the
+  integration check for weighted batch accumulation, plus one tensor-training
+  example regression. Pyright also verifies the
   inferred return types for both public helper names and both input types.
 
 Known boundaries:
 - The reduction helper assumes valid broadcast inputs and original parent shapes.
 - Matrix multiplication accepts two-dimensional operands. Vector and batched
   matrix products are outside its current contract.
-- Selected-axis reductions and tensor-based network training are not delivered
+- Selected-axis reductions and tensor-based nonlinear network training are not delivered
   yet. Mean is verified for non-empty inputs; its empty-input policy remains
   outside the contract.
 - Supplied and assigned gradient shapes are not validated. Mutation and invalid
@@ -110,9 +119,10 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Write a reproducible batched linear-regression example using tensor matmul,
-  bias broadcasting, tensor MSE, backward, and fresh parameter leaves after each
-  update. Record loss reduction and explain the batch and parameter shapes.
+- Reject supplied or assigned gradients whose shapes differ from the Tensor's
+  value shape, including broadcastable mismatches. Normalize valid gradients to
+  independent float64 arrays and preserve the previous gradient if assignment
+  is rejected.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
