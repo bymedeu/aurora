@@ -102,10 +102,13 @@ Verified implementation evidence:
   41 to approximately 1.77e-30, with weight 2 and bias 1. An integration regression
   checks convergence, preserved data, and the reported final loss against the
   numerical MSE of the final parameters.
-- All 173 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
+- A minimal Linear constructor in aurora.nn.layers retains supplied weight and
+  bias Tensor objects by identity. Three tests check preserved parameter state,
+  two-dimensional weights, and one-dimensional bias matching the output count.
+- All 176 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
   checks, eight tensor-loss checks, five tensor-update checks, and one additional
   integration check for weighted batch accumulation, plus one tensor-training
-  example regression. Pyright also verifies the
+  example regression, and three Linear constructor checks. Pyright also verifies the
   inferred return types for both public helper names and both input types.
 
 Known boundaries:
@@ -124,12 +127,14 @@ Known boundaries:
   refactor is optional and does not block the next numerical implementation step.
 - Passing tests is implementation evidence; it does not establish M4 completion
   or assign a conceptual-understanding score.
+- Linear currently validates and stores parameters; its forward calculation,
+  parameter-list method, and public aurora.nn export are not implemented yet.
 
 Next smallest useful step:
-- Introduce a minimal tensor Linear layer that owns weights and bias, computes
-  a connected batched matrix product plus bias, and exposes its parameter objects
-  for gradient descent. Start with supplied Tensor parameters so initialization
-  policy can be studied separately from layer behavior.
+- Add Linear.forward(inputs) using the existing connected Tensor matrix product
+  and bias addition, and Linear.parameters() exposing the current weight and
+  bias objects in that order. Export Linear from aurora.nn. Verify nonuniform
+  backward gradients and use of fresh parameter leaves after an update.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
