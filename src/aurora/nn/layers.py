@@ -4,7 +4,7 @@ from aurora.tensor import Tensor
 
 
 class Linear:
-    """Store a weight matrix and one bias entry for each output feature.
+    """Apply a batched affine transformation with explicit Tensor parameters.
 
     Weight axes are input features, then output features. Supplied Tensor objects
     are retained by identity; construction preserves their values and gradients.
@@ -31,3 +31,21 @@ class Linear:
             )
         self.weights = weights
         self.bias = bias
+
+    def forward(self, inputs: Tensor) -> Tensor:
+        """Return connected outputs shaped (batch_size, output_features).
+
+        Inputs must have shape (batch_size, input_features). Existing Tensor
+        operations perform matrix multiplication and bias broadcasting, reject
+        incompatible ranks or shapes, and record the backward connections.
+        Input and parameter values and existing gradients are preserved.
+        """
+        return inputs @ self.weights + self.bias
+
+    def parameters(self) -> list[Tensor]:
+        """Return current weight and bias objects in that order, without copying.
+
+        Each call returns a new list referring to the current attributes. After
+        an optimizer update, the caller assigns its fresh leaves to the layer.
+        """
+        return [self.weights, self.bias]

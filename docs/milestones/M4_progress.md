@@ -105,10 +105,16 @@ Verified implementation evidence:
 - A minimal Linear constructor in aurora.nn.layers retains supplied weight and
   bias Tensor objects by identity. Three tests check preserved parameter state,
   two-dimensional weights, and one-dimensional bias matching the output count.
-- All 176 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
+- Linear.forward composes connected Tensor matrix multiplication and bias
+  broadcasting. Linear.parameters returns the current weight and bias objects,
+  and Linear is exported from aurora.nn. Six tests cover forward values and
+  preserved state, nonuniform backward gradients to inputs and parameters,
+  invalid input ranks/features, parameter identity and order, replacement
+  parameter leaves after an update, and the public export.
+- All 182 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
   checks, eight tensor-loss checks, five tensor-update checks, and one additional
   integration check for weighted batch accumulation, plus one tensor-training
-  example regression, and three Linear constructor checks. Pyright also verifies the
+  example regression, and nine Linear layer checks. Pyright also verifies the
   inferred return types for both public helper names and both input types.
 
 Known boundaries:
@@ -127,19 +133,16 @@ Known boundaries:
   refactor is optional and does not block the next numerical implementation step.
 - Passing tests is implementation evidence; it does not establish M4 completion
   or assign a conceptual-understanding score.
-- Linear currently validates and stores parameters; its forward calculation,
-  parameter-list method, and public aurora.nn export are not implemented yet.
 
 Next smallest useful step:
-- Add Linear.forward(inputs) using the existing connected Tensor matrix product
-  and bias addition, and Linear.parameters() exposing the current weight and
-  bias objects in that order. Export Linear from aurora.nn. Verify nonuniform
-  backward gradients and use of fresh parameter leaves after an update.
+- Compose two Linear layers and sigmoid activations into a batched XOR forward
+  example with shapes (4, 2) -> (4, 3) -> (4, 1). Check numerical predictions and
+  gradient flow through both layers before adding reproducible training.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Supply minimum layer/parameter structure. The existing M3 model remains
-  scalar-oriented; tensor-compatible MSE and parameter updates are verified.
+- Compose the verified Linear layer into a small nonlinear network. The existing
+  M3 model remains scalar-oriented; tensor-compatible MSE and updates are verified.
 - Train a small network on batches, with reproducible correctness and loss-reduction
   evidence, then explain its shapes, gradient flow, and main computational costs.
 
