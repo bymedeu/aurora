@@ -180,9 +180,9 @@ class Tensor:
 
     - `value`: Owned array. The property has no assignment setter, but its
       contents remain writable; this is not a general immutability guarantee.
-    - `gradient`: Independently stored, writable float64 array. A valid
-      gradient matches the value shape; assignments do not yet validate that
-      invariant.
+    - `gradient`: Independently stored, writable float64 array. Construction and
+      property assignment require its shape to match the value shape. Direct
+      NumPy mutations through the exposed arrays are not intercepted.
     - `parents`: Immediate input nodes, empty for a directly constructed leaf.
     - `operation`: Local backward callback accepting this result node and
       returning None. Leaf tensors use a no-op callback.
@@ -201,8 +201,12 @@ class Tensor:
           leaf.
         - `operation`: Local backward callback accepting this result tensor.
         - `gradient`: Initial gradient data copied independently. None creates
-          zeros matching the value shape. Supplied gradient shapes are not
-          validated.
+          zeros matching the value shape. Supplied gradients must have exactly
+          the same shape as the value, including for scalar and empty arrays.
+
+        Raises:
+
+        - `ValueError`: A supplied gradient shape differs from the value shape.
         """
         self._value = np.array(value, dtype=np.float64, copy=True)
         self.parents = parents
@@ -211,6 +215,8 @@ class Tensor:
             self._gradient = np.zeros(self.value.shape)
         else:
             self._gradient = np.array(gradient, dtype=np.float64, copy=True)
+            if self.value.shape != self.gradient.shape:
+                raise ValueError("Gradient and value shapes must be indentical")
 
     @property
     def value(self):
@@ -224,8 +230,18 @@ class Tensor:
 
     @gradient.setter
     def gradient(self, new_grad):
-        """Copy assigned gradient into owned float64 storage without shape validation."""
+        """Copy an assigned gradient into owned float64 storage of matching shape.
+
+        Raises:
+
+        - `ValueError`: The proposed gradient shape differs from the value shape.
+          Rejection restores the original gradient array before raising.
+        """
+        old = self.gradient
         self._gradient = np.array(new_grad, dtype=np.float64, copy=True)
+        if self.value.shape != self.gradient.shape:
+            self._gradient = old
+            raise ValueError("Gradient and value shapes must be indentical")
 
     def __add__(self, other):
         """Return a connected NumPy sum of this tensor and another Tensor.

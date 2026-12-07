@@ -19,6 +19,11 @@ Verified implementation evidence:
   independently owned float64 arrays with their numerical shapes preserved.
 - Default gradients are zero arrays matching the value shape. Valid supplied
   gradients are copied into independent float64 storage.
+- Supplied and assigned gradients must exactly match the tensor value shape.
+  Four tests cover constructor rejection, rejected assignments preserving the
+  original gradient object and values, valid assignments across ranks including
+  empty arrays, and noncontiguous inputs with independent float64 storage.
+  Broadcastable and equal-element-count mismatches are rejected with ValueError.
 - Directly constructed leaves have no parents and a no-op backward callback.
 - Equal-shape addition and elementwise multiplication retain parent identity,
   preserve input state, accumulate nonuniform incoming gradients, and account
@@ -97,7 +102,7 @@ Verified implementation evidence:
   41 to approximately 1.77e-30, with weight 2 and bias 1. An integration regression
   checks convergence, preserved data, and the reported final loss against the
   numerical MSE of the final parameters.
-- All 169 tests pass: the existing 61 scalar/model checks, 93 tensor primitive
+- All 173 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
   checks, eight tensor-loss checks, five tensor-update checks, and one additional
   integration check for weighted batch accumulation, plus one tensor-training
   example regression. Pyright also verifies the
@@ -110,8 +115,10 @@ Known boundaries:
 - Selected-axis reductions and tensor-based nonlinear network training are not delivered
   yet. Mean is verified for non-empty inputs; its empty-input policy remains
   outside the contract.
-- Supplied and assigned gradient shapes are not validated. Mutation and invalid
-  input policies remain limited to the current supported use cases.
+- Construction and property assignment enforce matching gradient/value shapes.
+  Exposed NumPy arrays remain writable; direct array mutations are not intercepted.
+  Callers must preserve saved forward values and matching gradient shapes until
+  backward completes. Parameter updates return fresh leaves for the next graph.
 - Basic Pyright checks accept both current node classes, but traversal containers
   and callbacks still contain inferred Unknown types. A Protocol or file-layout
   refactor is optional and does not block the next numerical implementation step.
@@ -119,17 +126,15 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Reject supplied or assigned gradients whose shapes differ from the Tensor's
-  value shape, including broadcastable mismatches. Normalize valid gradients to
-  independent float64 arrays and preserve the previous gradient if assignment
-  is rejected.
+- Introduce a minimal tensor Linear layer that owns weights and bias, computes
+  a connected batched matrix product plus bias, and exposes its parameter objects
+  for gradient descent. Start with supplied Tensor parameters so initialization
+  policy can be studied separately from layer behavior.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Enforce gradient-shape invariants and document the supported mutation/seeding
-  behavior without building a general-purpose validation framework.
-- Supply minimum layer/parameter structure. Existing M3 model and update helpers
-  remain scalar-oriented; separate tensor MSE and parameter updates are verified.
+- Supply minimum layer/parameter structure. The existing M3 model remains
+  scalar-oriented; tensor-compatible MSE and parameter updates are verified.
 - Train a small network on batches, with reproducible correctness and loss-reduction
   evidence, then explain its shapes, gradient flow, and main computational costs.
 
