@@ -115,11 +115,18 @@ Verified implementation evidence:
   each layer. The tested batch maps (4, 2) -> (4, 3) -> (4, 1). Two integration
   checks compare predictions with a NumPy reference and all 13 parameter
   gradients with finite differences of a nonuniform weighted output sum.
-- All 184 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
+- make_layers(seed) constructs independent hidden and output Linear layers with
+  weight shapes (2, 3) and (3, 1), and bias shapes (3,) and (1,). A local NumPy
+  generator makes parameter values repeatable without changing global random
+  state. Three tests check dimensions, finite values, zero initial gradients,
+  distinct hidden weights, seed-controlled values, and independent storage.
+  Bias values may be zero or randomly initialized; zero bias is an initialization
+  choice, not a correctness requirement. Tests do not prescribe bias values.
+- All 187 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
   checks, eight tensor-loss checks, five tensor-update checks, and one additional
   integration check for weighted batch accumulation, plus one tensor-training
   example regression, nine Linear layer checks, and two tensor XOR forward
-  checks. Pyright also verifies the
+  checks, and three tensor XOR initialization checks. Pyright also verifies the
   inferred return types for both public helper names and both input types.
 
 Known boundaries:
@@ -140,16 +147,15 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Add reproducible make_layers(seed) initialization to the XOR example: hidden
-  weights (2, 3), hidden bias (3,), output weights (3, 1), output bias (1,).
-  Start with nonidentical random weights and zero biases, using a local random
-  generator so construction does not reset unrelated code's random state.
-  Then train the full XOR batch using MSE, backward, and fresh parameter leaves.
+- Train the full XOR batch using the verified initializer and forward function,
+  MSE, backward, and fresh parameter leaves. Update both layers' current weights
+  and biases, then report predictions and loss evaluated after the final update.
+  Keep training behind the example's main guard so importing helpers stays fast.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Add reproducible initialization and training for the composed nonlinear
-  network. The existing M3 model remains scalar-oriented; tensor-compatible MSE
+- Add training for the reproducibly initialized nonlinear network. The existing
+  M3 model remains scalar-oriented; tensor-compatible MSE
   and updates are verified.
 - Train a small network on batches, with reproducible correctness and loss-reduction
   evidence, then explain its shapes, gradient flow, and main computational costs.

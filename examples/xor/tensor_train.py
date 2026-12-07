@@ -27,3 +27,31 @@ def forward(inputs: Tensor, hidden_layer: Linear, output_layer: Linear) -> Tenso
     """
     mid = hidden_layer.forward(inputs).sigmoid()
     return output_layer.forward(mid).sigmoid()
+
+
+def make_layers(seed) -> list[Linear]:
+    """Return independently initialized hidden and output layers for XOR.
+
+    Parameters:
+
+    - `seed`: Seed passed to a local NumPy generator for repeatable parameters.
+
+    Returns:
+
+    - Hidden and output Linear layers, in that order. Their weight shapes are
+      (2, 3) and (3, 1); their bias shapes are (3,) and (1,). Parameter Tensors
+      are independent leaves with zero gradients. Weight values are sampled
+      from a standard normal distribution using the local generator.
+
+    Construction does not change NumPy's global random state.
+    """
+    rng = np.random.default_rng(seed)
+    hidden_w = rng.standard_normal((2, 3))
+    hidden_b = np.zeros((3,))
+    output_w = rng.standard_normal((3, 1))
+    output_b = rng.standard_normal((1,))
+
+    return [
+        Linear(Tensor(hidden_w), Tensor(hidden_b)),
+        Linear(Tensor(output_w), Tensor(output_b)),
+    ]
