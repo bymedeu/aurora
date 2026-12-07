@@ -111,10 +111,15 @@ Verified implementation evidence:
   preserved state, nonuniform backward gradients to inputs and parameters,
   invalid input ranks/features, parameter identity and order, replacement
   parameter leaves after an update, and the public export.
-- All 182 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
+- A tensor XOR forward example composes two Linear layers with sigmoid after
+  each layer. The tested batch maps (4, 2) -> (4, 3) -> (4, 1). Two integration
+  checks compare predictions with a NumPy reference and all 13 parameter
+  gradients with finite differences of a nonuniform weighted output sum.
+- All 184 tests pass: the existing 61 scalar/model checks, 97 tensor primitive
   checks, eight tensor-loss checks, five tensor-update checks, and one additional
   integration check for weighted batch accumulation, plus one tensor-training
-  example regression, and nine Linear layer checks. Pyright also verifies the
+  example regression, nine Linear layer checks, and two tensor XOR forward
+  checks. Pyright also verifies the
   inferred return types for both public helper names and both input types.
 
 Known boundaries:
@@ -135,14 +140,17 @@ Known boundaries:
   or assign a conceptual-understanding score.
 
 Next smallest useful step:
-- Compose two Linear layers and sigmoid activations into a batched XOR forward
-  example with shapes (4, 2) -> (4, 3) -> (4, 1). Check numerical predictions and
-  gradient flow through both layers before adding reproducible training.
+- Add reproducible make_layers(seed) initialization to the XOR example: hidden
+  weights (2, 3), hidden bias (3,), output weights (3, 1), output bias (1,).
+  Start with nonidentical random weights and zero biases, using a local random
+  generator so construction does not reset unrelated code's random state.
+  Then train the full XOR batch using MSE, backward, and fresh parameter leaves.
 
 Remaining milestone scope:
 - Add the selected-axis reductions needed by subsequent operations.
-- Compose the verified Linear layer into a small nonlinear network. The existing
-  M3 model remains scalar-oriented; tensor-compatible MSE and updates are verified.
+- Add reproducible initialization and training for the composed nonlinear
+  network. The existing M3 model remains scalar-oriented; tensor-compatible MSE
+  and updates are verified.
 - Train a small network on batches, with reproducible correctness and loss-reduction
   evidence, then explain its shapes, gradient flow, and main computational costs.
 
