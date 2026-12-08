@@ -12,10 +12,10 @@ python3 -B tests/run.py
 | Folder | What it checks |
 | --- | --- |
 | `autograd/` | Scalar operations, ordering, backward, clearing, sigmoid, and powers. |
-| `nn/` | Scalar and tensor MSE values, averaging, gradients, input validation, and public exports. |
+| `nn/` | Scalar/tensor MSE, Linear construction and forward values, connected gradients, parameter ownership, and public exports. |
 | `optim/` | Scalar and tensor updates from supplied gradients, fresh leaves, old-state preservation, exports, and a batched learning step. |
 | `model/` | `from aurora import Aurora`, parameter state, connected prediction nodes, and `fit` behavior. |
-| `integration/` | Connections between loss construction, backward, and parameter updates. |
+| `integration/` | Loss/backward/update connections, weighted batch accumulation, reproducible tensor initialization/training, and seeded XOR convergence. |
 | `tensor/` | Value and gradient normalization/ownership, leaf state, broadcast-aware addition, subtraction, multiplication, and division, local gradient accumulation, full-array sums and non-empty means, shape-preserving clearing, and backward integration. |
 
 ```bash
@@ -139,3 +139,23 @@ milestone. Axis-specific reductions, empty-input means, vector/batched matrix
 multiplication, network training, and a broader invalid-input policy are
 outside this suite. A failure or error remains visible and returns a nonzero status;
 missing or broken behavior is not skipped or marked as an expected failure.
+
+## M4 completion checks
+
+The December 8, 2026 closeout passes 193 tests. Tensor XOR training has six checks
+covering zero epochs, numerical one/two-step updates, zero learning rate,
+repeatability, short-run loss reduction/data preservation, and actual convergence.
+The convergence check runs 50,000 updates once with seed 0 and learning rate 0.1,
+requires all four classifications to match XOR, and requires final MSE below 0.01.
+It checks a useful solution rather than exact floating-point parameter values.
+
+```bash
+python3 -B tests/run.py nn -p test_linear_layer.py
+python3 -B tests/run.py nn -p test_linear_forward.py
+python3 -B tests/run.py integration -p test_tensor_xor_forward.py
+python3 -B tests/run.py integration -p test_tensor_xor_initialization.py
+python3 -B tests/run.py integration -p test_tensor_xor_training.py
+```
+
+Run the full suite before publishing a completed checkpoint. Training helpers can
+be loaded without invoking the example's main demonstration.

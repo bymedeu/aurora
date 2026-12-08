@@ -71,22 +71,28 @@ See [M3 progress and completion evidence](milestones/M3_progress.md).
 **Goal:** Build array-valued automatic differentiation and a small trainable
 network using Aurora's own mechanisms, Python, and NumPy.
 
-### Current focus
-- Tensor meaning, shapes, examples, features, and batches.
-- Broadcasting and reductions, explained with small numerical examples.
+**Status:** Complete on **December 8, 2026**, within the revised NumPy scope.
+See [M4 implementation and closure evidence](milestones/M4_progress.md).
+
+### Delivered scope
+- NumPy-backed tensors, graph metadata, gradient-shape validation and independent storage.
+- Broadcast arithmetic and gradient reduction, full-array sum/mean, reshape,
+  transpose, 2D matrix multiplication and stable sigmoid.
+- Connected MSE, shared backward traversal, gradient clearing and fresh-leaf updates.
+- Minimal Linear layers and reproducible batched linear/XOR training.
+- 193 passing tests, including finite differences and a seeded XOR convergence check.
 
 ### Completion Criteria
-- [ ] Explain tensor values, shapes, dependencies, and gradients.
-- [ ] Implement a bounded set of array operations with automatic differentiation.
-- [ ] Explain and handle broadcasting, reductions, and gradient accumulation.
-- [ ] Train a small network using Aurora's own layers, loss, and parameter updates.
-- [ ] Verify the implemented mechanisms and document their behavior and limitations
-      when concrete implementation work is available.
+- [x] Explain tensor values, shapes, dependencies, and gradients.
+- [x] Implement a bounded set of array operations with automatic differentiation.
+- [x] Explain and handle broadcasting, reductions, and gradient accumulation.
+- [x] Train a small network using Aurora's own layers, loss, and parameter updates.
+- [x] Verify implemented mechanisms and document behavior, costs, and limitations.
 
-### Restrictions
+### Supported boundary
 - Python and NumPy; no PyTorch or external automatic differentiation engine.
-- Keep correctness checks and cost analysis proportional to concrete work;
-  these are later implementation activities, not the current introductory lesson.
+- Matmul is 2D and public reductions cover full arrays. Selected-axis reductions
+  and broader matmul variants are deferred until a concrete consumer needs them.
 
 ---
 

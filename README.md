@@ -34,39 +34,36 @@ The objective is to understand every major component deeply enough to explain it
 
 ---
 
-## Current Status — November 23, 2026
+## Current Status — December 8, 2026
 
-**M3 is complete.** Its implementation was delivered on October 17, 2026,
-59 days before the December 15 deadline. Aurora includes scalar reverse-mode
-autograd, an importable linear model, a seven-parameter nonlinear training
-experiment, and a recorded baseline of 61 passing tests.
+**M4 — NumPy Tensors and Autograd is complete.** Aurora trains a small nonlinear
+network with its own array-valued differentiation engine, layers, loss and
+parameter updates, using Python and NumPy without PyTorch.
 
-**M4 — NumPy Tensors and Autograd** is now the active learning milestone.
-It extends Aurora's own differentiation machinery to NumPy arrays, without
-PyTorch. The first tensor checkpoint now covers floating-point array storage,
-independent values and gradients, graph metadata, and equal-shape addition and
-elementwise multiplication with gradient accumulation. Full-array sum now connects array calculations to a
-scalar result and propagates gradients through earlier operations. Gradient
-clearing preserves tensor shapes and supports repeating backward on an unchanged
-graph. All **97 tests pass**, including 36 tensor checks.
-No additional M3 entry review is required.
+The delivered scope includes broadcast-aware gradients, full-array sum/mean,
+shape operations, 2D matrix multiplication, stable sigmoid, gradient validation,
+and reproducible batched training. All **193 tests pass**, including numerical
+gradient checks and a seeded end-to-end XOR regression.
 
-M4 remains in progress. Further reductions, matrix operations, broadcasting
-derivatives, and network training remain to be implemented and verified.
-See [the M4 record](docs/milestones/M4_progress.md) for scope and limitations.
+With seed 0, learning rate 0.1 and 50,000 updates, XOR MSE decreases from
+**0.273415 to 0.000666**, and all four classifications are correct. See
+[the M4 completion record](docs/milestones/M4_progress.md) for reproduction,
+mechanisms, costs and the bounded supported API.
+
+**M3 remains complete.** Scalar autograd and the earlier training prototypes are
+retained; see [the M3 record](docs/milestones/M3_progress.md) and
+[the scalar example guide](examples/autograd/README.md).
 
 Run from the repository root:
 
 ```bash
 python3 -B tests/run.py
-PYTHONPATH=src python3 -B examples/autograd/train.py
-PYTHONPATH=src python3 -B examples/autograd/nonlinear.py
+PYTHONPATH=src python3 -B examples/linear_regression/tensor_train.py
+PYTHONPATH=src python3 -B examples/xor/tensor_train.py
 ```
 
-The linear example prints its results. The nonlinear experiment currently runs
-silently; its regression test checks the final learned state. See
-[the example guide](examples/autograd/README.md) and
-[the M3 completion record](docs/milestones/M3_progress.md).
+The full suite includes one 50,000-update XOR convergence check. The next Aurora
+milestone is M5 attention; it has not started.
 
 ---
 
@@ -96,7 +93,7 @@ dependency or replace the from-scratch implementation.
 | M1        | Single Neuron             |
 | M2        | Neural Networks           |
 | M3        | Automatic Differentiation — complete; implementation delivered October 17, 2026 |
-| M4        | NumPy Tensors and Autograd |
+| M4        | NumPy Tensors and Autograd — complete, December 8, 2026 |
 | M5        | Attention                 |
 | M6        | Tiny Transformer          |
 
@@ -132,7 +129,7 @@ September 2027 is reserved for final presentation work and applications, not unf
 | -------- | ----------- |
 | September 30, 2026 | Complete M2: train XOR successfully and explain forward propagation, backpropagation, and the role of non-linearity. |
 | December 15, 2026 | M3 complete; implementation delivered October 17, 2026, 59 days early: scalar autograd, tested training prototypes, debugging evidence, and design notes. |
-| February 28, 2027 | Previous M4 target, to reassess for the revised scope: NumPy tensor autograd and a small trainable network using Aurora mechanisms. |
+| February 28, 2027 | M4 completed December 8, 2026: NumPy tensor autograd and reproducible batched nonlinear training using Aurora mechanisms. |
 | May 14, 2027 | Complete M5: implement, test, explain, and visualise attention on a small sequence. |
 | May 15–June 30, 2027 | LeetCode becomes the primary use of free time. Keep Aurora to light maintenance, review, and documentation; no critical milestone deadline falls in this period. |
 | August 15, 2027 | Complete M6: reproducible tiny character-level transformer with correctness evidence and an initial technical write-up. |
